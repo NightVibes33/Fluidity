@@ -1184,9 +1184,15 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         return nil;
     }
     uint32_t sourceSubtype = Read32(data, 8);
+    // The H18 two-map zero carrier is a sealed subtype-11 seed.  The iPhone
+    // 16/H17 profile retargets that seed to subtype 9 after identity checks;
+    // rejecting it here prevents the exact 24A446 profile from initializing.
+    BOOL retargetableH18Seed =
+        sourceSubtype == 11 && [name isEqualToString:@"zero_h18_template"];
     if (Read32(data, 0) != 0xbeefface || Read32(data, 4) != 0x80 ||
         !_profile->hwxCPUSubtype ||
-        (sourceSubtype != 7 && sourceSubtype != _profile->hwxCPUSubtype)) {
+        (sourceSubtype != 7 && sourceSubtype != _profile->hwxCPUSubtype &&
+         !retargetableH18Seed)) {
         [self fail:[NSString stringWithFormat:@"template %@ header mismatch", name]
               code:10 error:error];
         return nil;
