@@ -389,7 +389,10 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
             offsets.thread_mach_exc_code = 0x3b8;
             offsets.thread_mach_exc_subcode = 0x3c0;
             offsets.thread_ipc_active = 0x42b;
-            offsets.thread_ast = 0x42c;
+            /* On iPhone17,3/24A446 the AST word precedes the pointer-looking
+             * slot that was being classified as AST_GUARD by the previous
+             * port.  Keep this separate from the iPhone18,2 H18 row. */
+            offsets.thread_ast = 0x424;
             offsets.thread_size = 0x5d0;
             offsets.thread_zone_element_size = 0x7d0;
         });
