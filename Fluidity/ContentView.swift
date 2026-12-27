@@ -98,7 +98,7 @@ struct ContentView: View {
                 Section {
                     Label("Unsupported device or build", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
-                    Text("Fluidity supports iPhone19,4 / 24A94425, iPhone19,2 / 24A446, and iPhone18,1 / 24B156.")
+                    Text("Fluidity supports iPhone17,3 / 24A446, iPhone19,4 / 24A94425, iPhone19,2 / 24A446, and iPhone18,1 / 24B156.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } header: {

@@ -1,0 +1,67 @@
+name: Build Fluidity iOS 27 IPA (Ubuntu ARM64/iDroid)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-iphone16-ipa.yml"
+      - "Fluidity/**"
+      - "sources/**"
+      - "resources/**"
+      - "third_party/**"
+      - "Fluidity.xcodeproj/**"
+      - "build.sh"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-iphone16:
+    name: Build unsigned iPhone 16 IPA
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build and package with iDroid Xcode guest
+        uses: owngoal-dev/xcodebuild-linux-action-arm64@main
+        with:
+          prepare-swiftpm: "true"
+          toolchain-tag: "toolchain-xcode-27.3"
+          command: |
+            set -euo pipefail
+            cd /work/workspace
+            xcodebuild -version
+            xcodebuild -showsdks | grep -E "iOS( Simulator)? SDK" || true
+            chmod +x build.sh scripts/build.sh
+            SCHEME=Fluidity \
+            CONFIG=Release \
+            SDK=iphoneos \
+            ARCHS=arm64e \
+            IPHONEOS_DEPLOYMENT_TARGET=27.0 \
+              ./build.sh
+            ipa="$(find build -maxdepth 1 -type f -name 'Fluidity-*.ipa' -print -quit)"
+            test -n "$ipa"
+            unzip -t "$ipa"
+            unzip -l "$ipa" | grep -F "DeviceProfiles/iphone17,3-24a446.json"
+
+      - name: Record IPA hash
+        run: |
+          set -euo pipefail
+          sudo chown -R "$(id -u):$(id -g)" build
+          sha256sum build/Fluidity-*.ipa | tee build/SHA256SUMS.txt
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fluidity-iPhone16-iOS27.0.1-24A446-unsigned
+          path: |
+            build/Fluidity-*.ipa
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

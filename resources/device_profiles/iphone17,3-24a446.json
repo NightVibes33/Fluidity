@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "status": "derived",
+  "machine": "iPhone17,3",
+  "marketing_name": "iPhone 16",
+  "os_version": "27.0.1",
+  "build": "24A446",
+  "ipsw": {
+    "filename": "iPhone17,3_27.0.1_24A446_Restore.ipsw",
+    "url": "https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17%2C3_27.0.1_24A446_Restore.ipsw",
+    "sha256": "fc87bb9da8c03d0154d87531950f4a170195f6663ee5208653fa7a26bafb9469"
+  },
+  "kernelcache": {
+    "sha256": "fa07057bf34f33af1ec26681ad0c87c13e5aaa548a300740eddb0e92876e5f95"
+  },
+  "runtime_policy": {
+    "terminus_admission": "exact-build",
+    "process_layout": "kernelcache-derived",
+    "remote_call": "wired",
+    "hardware_validation": "required"
+  },
+  "bundle_contents": {
+    "target_profile": "sources/krw/target_profile.m",
+    "remote_call_offsets": "Fluidity/remotecall/offsets_24a94425.h"
+  },
+  "notes": [
+    "This is the iPhone 16 image (iPhone17,3), not the separate iPhone19,2 / 24A446 target.",
+    "The RemoteCall row is ported from the Terminus fork support/iphone16-ios27.0.1 branch.",
+    "The exact profile identity and static derivation are recorded here; this metadata does not claim hardware execution was validated."
+  ]
+}

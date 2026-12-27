@@ -10,6 +10,7 @@ pairs with a verified offset table:
 
 | Device | iOS version | Build |
 | --- | --- | --- |
+| iPhone 16 (`iPhone17,3`) | 27.0.1 | `24A446` |
 | iPhone Duo (`iPhone19,4`) | 27.1 | `24A94425` |
 | iPhone 18 Pro (`iPhone19,2`) | 27.0.1 | `24A446` |
 | iPhone 17 Pro (`iPhone18,1`) | 27.2.1 | `24B156` |
@@ -37,16 +38,41 @@ can be viewed from the Status section of the app.
 - The kernelcache is downloaded on demand from Apple's firmware CDN by the
   vendored `libgrabkernel2` and cached under the app's Caches directory.
 
+For the experimental fast CI path, run the **Build Fluidity iOS 27 IPA
+(Ubuntu ARM64/iDroid)** workflow manually or push to `main`. It uses an
+Ubuntu ARM64 GitHub runner plus the iDroid Xcode guest with the
+`toolchain-xcode-27.3` toolchain, then uploads an unsigned IPA and its SHA-256
+file. The same packaging command is available locally through `./build.sh` on
+an environment that provides `xcodebuild` and the iOS SDK.
+
 ## Layout
 
 - `Fluidity/FluidityApp.swift`, `ContentView.swift` — SwiftUI interface
 - `Fluidity/FluidityRun.m`, `bridging_header.h` — apply pipeline and UI phases
 - `Fluidity/remotecall/duo_milestone.{h,m}` — RemoteCall core and animation-speed logic
 - `Fluidity/remotecall/duo_worker_io.{h,m}` — authenticated worker I/O
-- `Fluidity/remotecall/offsets_24a94425.h` — exact x1 target layouts
+- `Fluidity/remotecall/offsets_24a94425.h` — exact target layouts, including
+  the iPhone 16 legacy 39-bit RemoteCall row
 - `sources/krw`, `sources/kaslr` — Terminus kernel read/write and KASLR recovery
 - `resources/` — ANE HWX templates
 - `third_party/` — libgrabkernel2 and partial (MIT)
+
+The iPhone 16 row is accompanied by the pinned profile metadata in
+`resources/device_profiles/iphone17,3-24a446.json`. The CI package copies that
+manifest into `Fluidity.app/DeviceProfiles/` for auditability. The profile is
+derived from the exact IPSW/kernelcache identity; RemoteCall execution still
+needs a clean on-device validation run.
+
+## Offset provenance
+
+- [OffsetFinder2](https://github.com/c22dev/OffsetFinder2) regenerates the
+  Terminus ANE/KRW target-profile row from an exact IPSW or kernelcache. It is
+  useful for the carrier, scratch, and host-statistics fields, but it does not
+  automatically discover every RemoteCall process/thread anchor.
+- Terminus's `tools/remotecall_layout` probes are useful for compiling XNU
+  structure layouts from a matching KDK. The iPhone 16 RemoteCall anchors in
+  this app are the exact `iPhone17,3` / `24A446` row already carried by the
+  Terminus fork, with the kernelcache identity pinned in the metadata above.
 
 ## Credits
 
