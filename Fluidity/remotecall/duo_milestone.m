@@ -809,6 +809,43 @@ static BOOL RCDyldSlideForAddress(const void *address, intptr_t *slideOut) {
     return NO;
 }
 
+/* iPhone17,3 / 24A446 does not use the inherited task slide slot reliably.
+ * Resolve the live task field from the app's dyld slide, matching the
+ * upstream Terminus fallback used when the exact task layout is uncertain. */
+static BOOL RCDiscoverTaskSharedSlideOffset(uint64_t selfTask,
+                                            uint64_t targetTask,
+                                            uint32_t *offsetOut,
+                                            krw_log_block_t logger) {
+    if (!offsetOut || !RCIsOldKernelVALayout()) return NO;
+    void *getpidSymbol = dlsym(RTLD_DEFAULT, "getpid");
+    intptr_t dyldSlide = 0;
+    if (!getpidSymbol || !RCDyldSlideForAddress(getpidSymbol, &dyldSlide) ||
+        dyldSlide <= 0 || (uint64_t)dyldSlide > UINT32_MAX) {
+        RCLog(logger, @"RC DUO SHARED_SLIDE scan_unavailable");
+        return NO;
+    }
+    uint32_t expected = (uint32_t)dyldSlide;
+    for (uint64_t offset = 0x500; offset < 0x700; offset += 4) {
+        uint32_t selfValue = 0, targetValue = 0;
+        NSError *scanError = nil;
+        if (!RCRead32(selfTask + offset, &selfValue, &scanError,
+                      @"shared-slide self scan") ||
+            !RCRead32(targetTask + offset, &targetValue, &scanError,
+                      @"shared-slide target scan")) {
+            break;
+        }
+        if (selfValue == expected || targetValue == expected) {
+            *offsetOut = (uint32_t)offset;
+            RCLog(logger,
+                  @"RC DUO SHARED_SLIDE offset=0x%x self=0x%x target=0x%x expected=0x%x",
+                  (unsigned)offset, selfValue, targetValue, expected);
+            return YES;
+        }
+    }
+    RCLog(logger, @"RC DUO SHARED_SLIDE not_found expected=0x%x", expected);
+    return NO;
+}
+
 /* Mirror the exact ml_sign_thread_state chain at 0xfffffe000ab85858.
  * The raw PACGA encoding is `pacga x16, x16, x17`. The kernel sequence and
  * bytes were checked in the iPhone19,4 / 24A94425 full-fileset IDA database:
@@ -2595,10 +2632,13 @@ static BOOL RCRunDuoRemoteCall(const RCDuoAnimSpeedOptions *animOptions,
     }
     selfTask = selfProc + o->proc_task;
     targetTask = targetProc + o->proc_task;
-    if (!RCRead32(selfTask + o->task_shared_region_slide,
+    uint32_t sharedSlideOffset = o->task_shared_region_slide;
+    (void)RCDiscoverTaskSharedSlideOffset(selfTask, targetTask,
+                                          &sharedSlideOffset, logger);
+    if (!RCRead32(selfTask + sharedSlideOffset,
                   &selfSharedCacheSlide, &operationError,
                   @"remote-call self shared-cache slide") ||
-        !RCRead32(targetTask + o->task_shared_region_slide,
+        !RCRead32(targetTask + sharedSlideOffset,
                   &targetSharedCacheSlide, &operationError,
                   @"remote-call target shared-cache slide")) {
         goto cleanup;
