@@ -1145,6 +1145,15 @@ static BOOL RCSetExceptionPortWithTRODance(
             @"dedicated mutex wake thread did not become ready");
         goto cleanup;
     }
+    if (!RCReadSessionEnd(error, @"TRO wake resolution")) goto cleanup;
+    readSessionOpen = NO;
+
+    if (ownerCtid == 0 || ownerCtid >= UINT32_C(0x40000000)) {
+        if (error) *error = RCError(49, [NSString stringWithFormat:
+            @"wake owner CTID 0x%x does not satisfy max-store ordering",
+            ownerCtid]);
+        goto cleanup;
+    }
 
     /* Wait for the dummy mutex to clear or match a safe state. On some
      * devices like iPhone 16, SpringBoard activity can keep the TRO
@@ -1176,7 +1185,6 @@ static BOOL RCSetExceptionPortWithTRODance(
         goto cleanup;
     }
 
-    if (!RCReadSessionEnd(error, @"TRO wake resolution")) goto cleanup;
     RCLog(logger,
         @"RC DUO ARM owner=dedicated-wake-thread thread=0x%016llx ctid=0x%x rpc_thread_separated=1",
         wakeThread, ownerCtid);
