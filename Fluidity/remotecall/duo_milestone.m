@@ -2817,7 +2817,9 @@ static BOOL RCRunDuoRemoteCall(const RCDuoAnimSpeedOptions *animOptions,
             @"target thread already carried AST_GUARD");
         goto cleanup;
     }
-    if (machInfo <= originalMachInfo || guardCode <= originalCode) {
+    BOOL exactExceptionFieldStore = RCIsOldKernelVALayout();
+    if (!exactExceptionFieldStore &&
+        (machInfo <= originalMachInfo || guardCode <= originalCode)) {
         operationError = RCError(67,
             @"guard exception fields were not monotonic on H18");
         goto cleanup;
@@ -2955,11 +2957,13 @@ static BOOL RCRunDuoRemoteCall(const RCDuoAnimSpeedOptions *animOptions,
     // Prepare and verify every target-thread field before the TRO swap.  Once
     // exception actions are installed the old threads_ro allocation may be
     // retired, so no slow read is allowed between helper completion and AST.
-    if (!RCWriteMonotonicMax64(machInfoAddress, machInfo, &operationError,
-                   @"thread mach_exc guard type")) goto cleanup;
+    BOOL (*writeExceptionField)(uint64_t, uint64_t, NSError **, NSString *) =
+        exactExceptionFieldStore ? RCWrite64 : RCWriteMonotonicMax64;
+    if (!writeExceptionField(machInfoAddress, machInfo, &operationError,
+                             @"thread mach_exc guard type")) goto cleanup;
     guardFieldsPatched = YES;
-    if (!RCWriteMonotonicMax64(codeAddress, guardCode, &operationError,
-                   @"thread mach_exc guard code")) goto cleanup;
+    if (!writeExceptionField(codeAddress, guardCode, &operationError,
+                             @"thread mach_exc guard code")) goto cleanup;
     uint64_t armedMachInfo = 0, armedCode = 0;
     if (!RCRead64(machInfoAddress, &armedMachInfo, &operationError,
                   @"thread mach_exc guard type readback") ||
@@ -2973,7 +2977,8 @@ static BOOL RCRunDuoRemoteCall(const RCDuoAnimSpeedOptions *animOptions,
         goto cleanup;
     }
     RCLog(logger,
-        @"RC DUO INJECT fields_ready=1 info=0x%016llx code=0x%016llx",
+        @"RC DUO INJECT fields_ready=1 mode=%@ info=0x%016llx code=0x%016llx",
+        exactExceptionFieldStore ? @"exact" : @"monotonic-max",
         armedMachInfo, armedCode);
 
     if (!RCReadSessionEnd(&operationError,
