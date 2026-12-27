@@ -413,12 +413,12 @@ KRWDuoRemoteCallOffsetsForCurrentTarget(void)
              *   thread_ro            0x418 / task 0x28
              */
             offsets = kKRWDuoRemoteCallOffsets24B156A13;
-            offsets.allproc = UINT64_C(0xfffffff00b790280);
+            offsets.allproc = UINT64_C(0xfffffff00b7d4280);
             offsets.pid_hash_descriptor = UINT64_C(0xfffffff00b834308);
             offsets.platform_task_policy = UINT64_C(0xfffffff007e35348);
             offsets.proc_ro_ucred = 0x30;
             offsets.proc_name = 0x56d;
-            offsets.proc_task = 0x8;
+            offsets.proc_task = 0x0;
             offsets.proc_pid_hash_link = 0xa0;
             offsets.task_exc_guard = 0x614;
             offsets.task_shared_region_slide = 0x618;
