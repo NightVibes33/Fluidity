@@ -1159,6 +1159,7 @@ static BOOL RCSetExceptionPortWithTRODance(
      * devices like iPhone 16, SpringBoard activity can keep the TRO
      * mutex busy during initialization. */
     BOOL observedSafeMutex = NO;
+    uint64_t dummyMutex = 0; 
     for (unsigned attempt = 1; attempt <= 100; ++attempt) {
         if (!RCRead64(dummyThread + o->thread_mutex_lck_mtx_data,
                       &dummyMutex, error, @"initial dummy TRO mutex")) {
@@ -1169,7 +1170,6 @@ static BOOL RCSetExceptionPortWithTRODance(
             break;
         }
         
-        // Log every second to show we are still waiting (20 * 50ms = 1s)
         if (attempt % 20 == 0) {
             RCLog(logger,
                   @"RC DUO ARM mutex_wait attempt=%u value=0x%016llx",
