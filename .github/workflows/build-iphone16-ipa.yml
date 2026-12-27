@@ -28,6 +28,14 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Restore Xcode DerivedData cache
+        uses: actions/cache@v4
+        with:
+          path: build/DerivedData
+          key: fluidity-deriveddata-iphoneos27.3-${{ runner.arch }}-${{ hashFiles('Fluidity.xcodeproj/project.pbxproj') }}
+          restore-keys: |
+            fluidity-deriveddata-iphoneos27.3-${{ runner.arch }}-
+
       - name: Build and package with iDroid Xcode guest
         uses: owngoal-dev/xcodebuild-linux-action-arm64@main
         with:

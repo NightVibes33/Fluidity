@@ -35,6 +35,7 @@ xcodebuild \
     -sdk "$SDK" \
     -configuration "$CONFIG" \
     -destination "generic/platform=iOS" \
+    -jobs 1 \
     -derivedDataPath "$DERIVED" \
     ARCHS="$ARCHS" \
     IPHONEOS_DEPLOYMENT_TARGET="$IPHONEOS_DEPLOYMENT_TARGET" \
