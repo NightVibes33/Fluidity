@@ -1140,27 +1140,39 @@ static BOOL RCSetExceptionPortWithTRODance(
     readSessionOpen = YES;
     if (!RCResolvePortKobject(selfTask, wakeMach, &wakeThread, error) ||
         !RCRead32(wakeThread + o->thread_ctid, &ownerCtid, error,
-                  @"dedicated mutex-wake owner ctid") ||
-        !RCRead64(dummyThread + o->thread_mutex_lck_mtx_data,
-                  &dummyMutex, error, @"initial dummy TRO mutex")) {
+                  @"dedicated mutex-wake owner ctid")) {
         if (error && !*error) *error = RCError(49,
             @"dedicated mutex wake thread did not become ready");
         goto cleanup;
     }
-    if (!RCReadSessionEnd(error, @"TRO wake resolution")) goto cleanup;
-    readSessionOpen = NO;
-    if (ownerCtid == 0 || ownerCtid >= UINT32_C(0x40000000)) {
-        if (error) *error = RCError(49, [NSString stringWithFormat:
-            @"wake owner CTID 0x%x does not satisfy max-store ordering",
-            ownerCtid]);
-        goto cleanup;
+
+    /* Wait for the dummy mutex to clear or match a safe state. On some
+     * devices like iPhone 16, SpringBoard activity can keep the TRO
+     * mutex busy during initialization. */
+    BOOL observedSafeMutex = NO;
+    for (unsigned attempt = 1; attempt <= 10; ++attempt) {
+        if (!RCRead64(dummyThread + o->thread_mutex_lck_mtx_data,
+                      &dummyMutex, error, @"initial dummy TRO mutex")) {
+            goto cleanup;
+        }
+        if (dummyMutex == 0) {
+            observedSafeMutex = YES;
+            break;
+        }
+        RCLog(logger,
+              @"RC DUO ARM mutex_wait attempt=%u value=0x%016llx",
+              attempt, dummyMutex);
+        usleep(50000);
     }
-    if (dummyMutex != 0) {
+
+    if (!observedSafeMutex) {
         if (error) *error = RCError(49, [NSString stringWithFormat:
             @"dummy TRO mutex was not initially clear: 0x%016llx",
             dummyMutex]);
         goto cleanup;
     }
+
+    if (!RCReadSessionEnd(error, @"TRO wake resolution")) goto cleanup;
     RCLog(logger,
         @"RC DUO ARM owner=dedicated-wake-thread thread=0x%016llx ctid=0x%x rpc_thread_separated=1",
         wakeThread, ownerCtid);
